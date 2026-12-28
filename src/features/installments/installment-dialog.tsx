@@ -61,6 +61,7 @@ function buildDefaultValues(installment?: Installment): InstallmentValues {
         monthly_payment: installment.monthly_payment,
         start_month: installment.start_month,
         due_day: installment.due_day,
+        interest_rate: installment.interest_rate ?? null,
         status: installment.status,
         notes: installment.notes ?? "",
       }
@@ -74,6 +75,7 @@ function buildDefaultValues(installment?: Installment): InstallmentValues {
         monthly_payment: null,
         start_month: monthFromDate(new Date()),
         due_day: null,
+        interest_rate: null,
         status: "active",
         notes: "",
       };
@@ -310,32 +312,56 @@ export function InstallmentDialog({
                 )}
               />
             </div>
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Trạng thái</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Trạng thái</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(INSTALLMENT_STATUS_LABELS).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="interest_rate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lãi suất (%/năm, tùy chọn)</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        inputMode="decimal"
+                        placeholder="Để trống nếu 0%"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
                     </FormControl>
-                    <SelectContent>
-                      {Object.entries(INSTALLMENT_STATUS_LABELS).map(
-                        ([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        )
-                      )}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="notes"

@@ -41,6 +41,7 @@ export interface Installment {
   monthly_payment: number | null;
   start_month: string; // "YYYY-MM"
   due_day: number | null;
+  interest_rate: number | null; // % per year, null = not set
   status: InstallmentStatus;
   notes: string | null;
   created_at: string;
@@ -55,6 +56,7 @@ export interface CreditCard {
   statement_day: number | null;
   due_day: number | null;
   credit_limit: number | null;
+  interest_rate: number | null; // % per year, null = not set
   notes: string | null;
   created_at: string;
   updated_at: string;
