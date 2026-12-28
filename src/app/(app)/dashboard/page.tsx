@@ -2,6 +2,11 @@ import Link from "next/link";
 
 import { monthFromDate } from "@/lib/calculations";
 import { getDashboardData } from "@/features/dashboard/loader";
+import { getUpcomingPayments } from "@/lib/calculations/upcoming-payments";
+import { todayDateKey } from "@/lib/calculations/dates";
+import { UPCOMING_DAYS } from "@/features/calendar/labels";
+import { getPaymentSources } from "@/features/calendar/loader";
+import { UpcomingPaymentsCard } from "@/features/calendar/upcoming-payments-card";
 import { SeedButton } from "@/features/seed/seed-button";
 import {
   BreakdownChart,
@@ -31,7 +36,11 @@ export default async function DashboardPage({
       ? month
       : monthFromDate(new Date());
 
-  const data = await getDashboardData(selectedMonth);
+  const [data, paymentSources] = await Promise.all([
+    getDashboardData(selectedMonth),
+    getPaymentSources(),
+  ]);
+  const today = todayDateKey();
 
   if (!data.hasAnyData) {
     return (
@@ -65,6 +74,11 @@ export default async function DashboardPage({
         <h1 className="text-2xl font-semibold">Tổng quan tài chính</h1>
         <MonthSelector months={data.months} value={data.selectedMonth} />
       </div>
+
+      <UpcomingPaymentsCard
+        payments={getUpcomingPayments(today, UPCOMING_DAYS, paymentSources)}
+        today={today}
+      />
 
       <SummaryCards summary={data.selected} />
 
