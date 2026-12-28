@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import {
   addMonths,
   buildPaymentsIcs,
-  getPaymentsBetween,
+  getPaymentStatusesBetween,
 } from "@/lib/calculations";
 import {
   dateInMonth,
@@ -14,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { CALENDAR_EXPORT_MONTHS } from "@/features/calendar/labels";
 import { getPaymentSources } from "@/features/calendar/loader";
+import { getPaymentRecords } from "@/features/payments/repository";
 
 // Per-user data: never cache or prerender.
 export const dynamic = "force-dynamic";
@@ -28,13 +29,23 @@ export async function GET() {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  const firstMonth = monthOfDate(todayDateKey());
+  const today = todayDateKey();
+  const firstMonth = monthOfDate(today);
   const lastMonth = addMonths(firstMonth, CALENDAR_EXPORT_MONTHS - 1);
-  const payments = getPaymentsBetween(
+  const [sources, records] = await Promise.all([
+    getPaymentSources(),
+    getPaymentRecords(firstMonth, lastMonth),
+  ]);
+  // Periods already paid need no reminder
+  const payments = getPaymentStatusesBetween(
     dateInMonth(firstMonth, 1),
     dateInMonth(lastMonth, daysInMonth(lastMonth)),
-    await getPaymentSources()
-  );
+    sources,
+    records,
+    today
+  )
+    .filter((p) => !p.isPaid)
+    .map((p) => ({ ...p, amount: p.remainingAmount }));
 
   return new NextResponse(buildPaymentsIcs(payments), {
     headers: {

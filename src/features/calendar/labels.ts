@@ -11,3 +11,6 @@ export const UPCOMING_DAYS = 7;
 
 /** How many months the exported calendar file covers, starting this month */
 export const CALENDAR_EXPORT_MONTHS = 12;
+
+/** How far back the dashboard looks for unpaid periods that are past due */
+export const OVERDUE_LOOKBACK_DAYS = 30;

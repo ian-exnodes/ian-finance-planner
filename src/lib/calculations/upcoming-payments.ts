@@ -63,22 +63,29 @@ function byDateThenName(a: ScheduledPayment, b: ScheduledPayment): number {
 }
 
 /**
- * Everything owed for one month:
+ * One period together with the part that the sources themselves already
+ * record as paid (card transactions flagged paid). `amount` is the full
+ * amount of the period.
+ */
+export type PaymentPeriod = ScheduledPayment & { settledAmount: number };
+
+/**
+ * Every period of one month, paid or not:
  * - every fixed cost,
  * - every installment that is active and within its start→end range,
- * - each card's unpaid statement for that month.
+ * - each card's statement for that month (all of its transactions).
  * A due day of 29–31 falls back to the month's last day. Sources without a
  * due day are returned with date null.
  */
-export function getPaymentsForMonth(
+export function getPaymentPeriodsForMonth(
   month: string,
   sources: PaymentSources
-): ScheduledPayment[] {
-  const payments: ScheduledPayment[] = [];
+): PaymentPeriod[] {
+  const periods: PaymentPeriod[] = [];
 
   for (const cost of sources.fixedCosts) {
     if (cost.amount <= 0) continue;
-    payments.push({
+    periods.push({
       key: `fixed_cost:${cost.id}:${month}`,
       sourceType: "fixed_cost",
       sourceId: cost.id,
@@ -86,13 +93,14 @@ export function getPaymentsForMonth(
       date: dueDate(month, cost.due_day),
       name: cost.name,
       amount: cost.amount,
+      settledAmount: 0,
     });
   }
 
   for (const installment of sources.installments) {
     const amount = getInstallmentPaymentForMonth(installment, month);
     if (amount <= 0) continue;
-    payments.push({
+    periods.push({
       key: `installment:${installment.id}:${month}`,
       sourceType: "installment",
       sourceId: installment.id,
@@ -100,22 +108,23 @@ export function getPaymentsForMonth(
       date: dueDate(month, installment.due_day),
       name: installment.item_name,
       amount,
+      settledAmount: 0,
     });
   }
 
   for (const card of sources.creditCards) {
-    const unpaid = sources.creditTransactions.filter(
-      (t) => t.card_id === card.id && t.statement_month === month && !t.paid
+    const statement = sources.creditTransactions.filter(
+      (t) => t.card_id === card.id && t.statement_month === month
     );
-    const amount = unpaid.reduce((sum, t) => sum + t.amount, 0);
+    const amount = statement.reduce((sum, t) => sum + t.amount, 0);
     if (amount <= 0) continue;
     // A card without a due day falls back to the latest due date entered on
     // the statement's own transactions.
-    const transactionDates = unpaid
+    const transactionDates = statement
       .map((t) => t.due_date)
       .filter((d): d is string => d !== null)
       .sort();
-    payments.push({
+    periods.push({
       key: `credit_card:${card.id}:${month}`,
       sourceType: "credit_card",
       sourceId: card.id,
@@ -126,10 +135,29 @@ export function getPaymentsForMonth(
         null,
       name: card.name,
       amount,
+      settledAmount: statement
+        .filter((t) => t.paid)
+        .reduce((sum, t) => sum + t.amount, 0),
     });
   }
 
-  return payments.sort(byDateThenName);
+  return periods.sort(byDateThenName);
+}
+
+/**
+ * Everything still owed for one month: fixed costs, installments and the
+ * unpaid part of each card statement.
+ */
+export function getPaymentsForMonth(
+  month: string,
+  sources: PaymentSources
+): ScheduledPayment[] {
+  return getPaymentPeriodsForMonth(month, sources)
+    .map(({ settledAmount, ...period }) => ({
+      ...period,
+      amount: period.amount - settledAmount,
+    }))
+    .filter((payment) => payment.amount > 0);
 }
 
 /** Dated payments whose due date falls in [fromDate, toDate], oldest first */

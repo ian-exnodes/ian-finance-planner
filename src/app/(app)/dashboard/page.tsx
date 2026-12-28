@@ -2,10 +2,20 @@ import Link from "next/link";
 
 import { monthFromDate } from "@/lib/calculations";
 import { getDashboardData } from "@/features/dashboard/loader";
-import { getUpcomingPayments } from "@/lib/calculations/upcoming-payments";
-import { todayDateKey } from "@/lib/calculations/dates";
-import { UPCOMING_DAYS } from "@/features/calendar/labels";
+import {
+  getOverduePayments,
+  getPaymentStatusesForMonth,
+  getUpcomingPaymentStatuses,
+  isDebtPayment,
+  splitPayments,
+} from "@/lib/calculations/payment-status";
+import { addDays, monthOfDate, todayDateKey } from "@/lib/calculations/dates";
+import {
+  OVERDUE_LOOKBACK_DAYS,
+  UPCOMING_DAYS,
+} from "@/features/calendar/labels";
 import { getPaymentSources } from "@/features/calendar/loader";
+import { getPaymentRecords } from "@/features/payments/repository";
 import { UpcomingPaymentsCard } from "@/features/calendar/upcoming-payments-card";
 import { SeedButton } from "@/features/seed/seed-button";
 import {
@@ -36,11 +46,18 @@ export default async function DashboardPage({
       ? month
       : monthFromDate(new Date());
 
-  const [data, paymentSources] = await Promise.all([
+  const today = todayDateKey();
+  // Paid marks for the selected month and for the overdue → upcoming window
+  const recordMonths = [
+    selectedMonth,
+    monthOfDate(addDays(today, -OVERDUE_LOOKBACK_DAYS)),
+    monthOfDate(addDays(today, UPCOMING_DAYS)),
+  ].sort();
+  const [data, paymentSources, paymentRecords] = await Promise.all([
     getDashboardData(selectedMonth),
     getPaymentSources(),
+    getPaymentRecords(recordMonths[0], recordMonths[2]),
   ]);
-  const today = todayDateKey();
 
   if (!data.hasAnyData) {
     return (
@@ -76,11 +93,32 @@ export default async function DashboardPage({
       </div>
 
       <UpcomingPaymentsCard
-        payments={getUpcomingPayments(today, UPCOMING_DAYS, paymentSources)}
+        payments={getUpcomingPaymentStatuses(
+          today,
+          UPCOMING_DAYS,
+          paymentSources,
+          paymentRecords
+        )}
+        overdue={getOverduePayments(
+          today,
+          OVERDUE_LOOKBACK_DAYS,
+          paymentSources,
+          paymentRecords
+        )}
         today={today}
       />
 
-      <SummaryCards summary={data.selected} />
+      <SummaryCards
+        summary={data.selected}
+        debtSplit={splitPayments(
+          getPaymentStatusesForMonth(
+            selectedMonth,
+            paymentSources,
+            paymentRecords,
+            today
+          ).filter(isDebtPayment)
+        )}
+      />
 
       <Card>
         <CardHeader>

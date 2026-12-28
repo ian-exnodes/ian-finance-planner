@@ -1,4 +1,4 @@
-import type { DatedPayment } from "@/lib/calculations";
+import type { DatedPaymentStatus } from "@/lib/calculations";
 import { dateInMonth, daysInMonth } from "@/lib/calculations/dates";
 import { formatVND } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ export function MonthGrid({
   today,
 }: {
   month: string;
-  payments: DatedPayment[];
+  payments: DatedPaymentStatus[];
   today: string;
 }) {
   const offset = firstWeekdayOffset(month);
@@ -29,7 +29,7 @@ export function MonthGrid({
   ];
   while (cells.length % 7 !== 0) cells.push(null);
 
-  const byDate = new Map<string, DatedPayment[]>();
+  const byDate = new Map<string, DatedPaymentStatus[]>();
   for (const payment of payments) {
     byDate.set(payment.date, [...(byDate.get(payment.date) ?? []), payment]);
   }
@@ -71,14 +71,37 @@ export function MonthGrid({
                     {dayPayments.map((payment) => (
                       <li
                         key={payment.key}
-                        className="rounded bg-muted px-1.5 py-1"
-                        title={`${payment.name} — ${formatVND(payment.amount)}`}
+                        className={cn(
+                          "rounded bg-muted px-1.5 py-1",
+                          payment.isOverdue &&
+                            "bg-destructive/10 text-destructive",
+                          payment.isPaid && "opacity-60"
+                        )}
+                        title={`${payment.name} — ${formatVND(payment.amount)}${
+                          payment.isPaid
+                            ? " (đã trả)"
+                            : payment.isOverdue
+                              ? " (quá hạn)"
+                              : ""
+                        }`}
                       >
-                        <span className="block truncate font-medium">
+                        <span
+                          className={cn(
+                            "block truncate font-medium",
+                            payment.isPaid && "line-through"
+                          )}
+                        >
                           {payment.name}
                         </span>
-                        <span className="block truncate text-muted-foreground">
-                          {formatVND(payment.amount)}
+                        <span
+                          className={cn(
+                            "block truncate",
+                            !payment.isOverdue && "text-muted-foreground"
+                          )}
+                        >
+                          {payment.isPaid
+                            ? "Đã trả"
+                            : formatVND(payment.remainingAmount)}
                         </span>
                       </li>
                     ))}

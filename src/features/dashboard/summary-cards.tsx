@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import { getDebtRiskLabel } from "@/lib/calculations";
+import type { PaymentSplit } from "@/lib/calculations/payment-status";
 import { formatVND } from "@/lib/formatters";
 import type { DebtRiskLabel, MonthlySummary } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,7 +51,14 @@ function Tile({
   );
 }
 
-export function SummaryCards({ summary }: { summary: MonthlySummary }) {
+export function SummaryCards({
+  summary,
+  debtSplit,
+}: {
+  summary: MonthlySummary;
+  /** Installments and card statements of the month: paid / remaining */
+  debtSplit?: PaymentSplit;
+}) {
   const risk = getDebtRiskLabel(summary.debtRatio);
   const riskStyle = risk ? RISK_STYLES[risk] : null;
   const RiskIcon = riskStyle?.icon;
@@ -59,7 +67,30 @@ export function SummaryCards({ summary }: { summary: MonthlySummary }) {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <Tile title="Thu nhập tháng này" value={formatVND(summary.income)} />
       <Tile title="Chi phí cố định" value={formatVND(summary.fixedCosts)} />
-      <Tile title="Cần trả tháng này" value={formatVND(summary.totalDebt)} />
+      <Tile
+        title="Cần trả tháng này"
+        value={formatVND(debtSplit ? debtSplit.total : summary.totalDebt)}
+        detail={
+          debtSplit && debtSplit.total > 0 ? (
+            <dl className="mt-1 space-y-0.5 text-xs tabular-nums">
+              <div className="flex flex-wrap justify-between gap-x-2 text-muted-foreground">
+                <dt>Đã trả</dt>
+                <dd>{formatVND(debtSplit.paid)}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-2 font-medium">
+                <dt>Còn lại</dt>
+                <dd>{formatVND(debtSplit.remaining)}</dd>
+              </div>
+              {debtSplit.overdueCount > 0 && (
+                <div className="flex flex-wrap justify-between gap-x-2 font-medium text-destructive">
+                  <dt>Quá hạn</dt>
+                  <dd>{formatVND(debtSplit.overdue)}</dd>
+                </div>
+              )}
+            </dl>
+          ) : undefined
+        }
+      />
       <Tile
         title="Tiền còn lại"
         value={formatVND(summary.remaining)}

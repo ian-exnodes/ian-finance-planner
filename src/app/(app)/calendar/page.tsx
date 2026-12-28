@@ -1,10 +1,16 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  TriangleAlert,
+} from "lucide-react";
 
 import {
   addMonths,
-  getPaymentsForMonth,
-  type DatedPayment,
+  getPaymentStatusesForMonth,
+  splitPayments,
+  type DatedPaymentStatus,
 } from "@/lib/calculations";
 import { monthOfDate, todayDateKey } from "@/lib/calculations/dates";
 import { formatMonthVi, formatVND } from "@/lib/formatters";
@@ -12,6 +18,7 @@ import { CALENDAR_EXPORT_MONTHS } from "@/features/calendar/labels";
 import { getPaymentSources } from "@/features/calendar/loader";
 import { MonthGrid } from "@/features/calendar/month-grid";
 import { PaymentsList } from "@/features/calendar/payments-list";
+import { getPaymentRecords } from "@/features/payments/repository";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -33,10 +40,16 @@ export default async function CalendarPage({
       ? monthParam
       : monthOfDate(today);
 
-  const payments = getPaymentsForMonth(month, await getPaymentSources());
-  const dated = payments.filter((p): p is DatedPayment => p.date !== null);
+  const [sources, records] = await Promise.all([
+    getPaymentSources(),
+    getPaymentRecords(month, month),
+  ]);
+  const payments = getPaymentStatusesForMonth(month, sources, records, today);
+  const dated = payments.filter(
+    (p): p is DatedPaymentStatus => p.date !== null
+  );
   const undatedCount = payments.length - dated.length;
-  const total = payments.reduce((sum, p) => sum + p.amount, 0);
+  const split = splitPayments(payments);
 
   return (
     <div className="space-y-6">
@@ -96,7 +109,11 @@ export default async function CalendarPage({
           <CardDescription>
             {payments.length === 0
               ? "Không có khoản nào phải trả trong tháng này."
-              : `${payments.length} khoản · tổng ${formatVND(total)}${
+              : `${payments.length} khoản · tổng ${formatVND(
+                  split.total
+                )} · đã trả ${formatVND(split.paid)} · còn lại ${formatVND(
+                  split.remaining
+                )}${
                   undatedCount > 0
                     ? ` · ${undatedCount} khoản chưa đặt ngày đến hạn`
                     : ""
@@ -105,15 +122,24 @@ export default async function CalendarPage({
         </CardHeader>
         {payments.length > 0 && (
           <CardContent>
+            {split.overdueCount > 0 && (
+              <p className="mb-2 flex items-center gap-1 text-sm font-medium text-destructive">
+                <TriangleAlert className="h-4 w-4" />
+                Quá hạn {split.overdueCount} khoản ·{" "}
+                {formatVND(split.overdue)}
+              </p>
+            )}
             <PaymentsList payments={payments} />
           </CardContent>
         )}
       </Card>
 
       <p className="text-sm text-muted-foreground">
-        File .ics chứa lịch {CALENDAR_EXPORT_MONTHS} tháng kể từ tháng này,
-        mở được bằng Google Calendar, Apple Calendar hoặc Outlook; mỗi khoản
-        có nhắc trước 2 ngày. Ngày đến hạn 29–31 tự lùi về ngày cuối của
+        Tích vào ô để đánh dấu đã trả cho đúng kỳ đó; bỏ tích để đánh dấu lại
+        là chưa trả. Sao kê thẻ được tính là đã trả khi mọi giao dịch của kỳ
+        đã trả. File .ics chứa lịch {CALENDAR_EXPORT_MONTHS} tháng kể từ
+        tháng này (bỏ qua các kỳ đã trả), mở được bằng Google Calendar, Apple
+        Calendar hoặc Outlook; mỗi khoản có nhắc trước 2 ngày. Ngày đến hạn 29–31 tự lùi về ngày cuối của
         tháng ngắn hơn.
       </p>
     </div>

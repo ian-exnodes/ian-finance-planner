@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, TriangleAlert } from "lucide-react";
 
-import type { DatedPayment } from "@/lib/calculations";
+import { splitPayments, type DatedPaymentStatus } from "@/lib/calculations";
 import { formatVND } from "@/lib/formatters";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,17 +11,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PaymentRow } from "@/features/payments/payment-row";
 import { formatDueLabel } from "./due-label";
-import { PAYMENT_TYPE_LABELS, UPCOMING_DAYS } from "./labels";
+import { UPCOMING_DAYS } from "./labels";
 
 export function UpcomingPaymentsCard({
   payments,
+  overdue = [],
   today,
 }: {
-  payments: DatedPayment[];
+  /** Periods due from today through the next UPCOMING_DAYS days */
+  payments: DatedPaymentStatus[];
+  /** Unpaid periods that were due before today */
+  overdue?: DatedPaymentStatus[];
   today: string;
 }) {
-  const total = payments.reduce((sum, p) => sum + p.amount, 0);
+  const rows = [...overdue, ...payments];
+  const split = splitPayments(rows);
 
   return (
     <Card>
@@ -32,7 +37,8 @@ export function UpcomingPaymentsCard({
             Sắp đến hạn ({UPCOMING_DAYS} ngày)
           </CardTitle>
           <CardDescription>
-            Các khoản đến hạn từ hôm nay đến hết {UPCOMING_DAYS} ngày tới.
+            Các khoản đến hạn từ hôm nay đến hết {UPCOMING_DAYS} ngày tới. Tích
+            vào ô để đánh dấu đã trả.
           </CardDescription>
         </div>
         <Button asChild variant="outline" size="sm" className="shrink-0">
@@ -43,34 +49,33 @@ export function UpcomingPaymentsCard({
         </Button>
       </CardHeader>
       <CardContent>
-        {payments.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Không có khoản nào đến hạn trong {UPCOMING_DAYS} ngày tới.
           </p>
         ) : (
           <>
-            <p className="text-2xl font-semibold">{formatVND(total)}</p>
+            <p className="text-2xl font-semibold">
+              {formatVND(split.remaining)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Còn phải trả
+              {split.paid > 0 ? ` · đã trả ${formatVND(split.paid)}` : ""}
+            </p>
+            {split.overdueCount > 0 && (
+              <p className="mt-1 flex items-center gap-1 text-sm font-medium text-destructive">
+                <TriangleAlert className="h-4 w-4" />
+                Quá hạn {split.overdueCount} khoản ·{" "}
+                {formatVND(split.overdue)}
+              </p>
+            )}
             <ul className="mt-3 divide-y text-sm">
-              {payments.map((payment) => (
-                <li
+              {rows.map((payment) => (
+                <PaymentRow
                   key={payment.key}
-                  className="flex items-center justify-between gap-3 py-2"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="w-16 shrink-0 font-medium">
-                      {formatDueLabel(payment.date, today)}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate">{payment.name}</span>
-                      <Badge variant="outline" className="mt-0.5 font-normal">
-                        {PAYMENT_TYPE_LABELS[payment.sourceType]}
-                      </Badge>
-                    </span>
-                  </div>
-                  <span className="shrink-0 font-medium">
-                    {formatVND(payment.amount)}
-                  </span>
-                </li>
+                  payment={payment}
+                  dateLabel={formatDueLabel(payment.date, today)}
+                />
               ))}
             </ul>
           </>
