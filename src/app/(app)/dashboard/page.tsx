@@ -10,6 +10,7 @@ import {
   RepaymentChart,
 } from "@/features/dashboard/charts";
 import { MonthSelector } from "@/features/dashboard/month-selector";
+import { RiskMonthsCard } from "@/features/dashboard/risk-months-card";
 import { SummaryCards } from "@/features/dashboard/summary-cards";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,11 +69,18 @@ export default async function DashboardPage({
 
       <SummaryCards summary={data.selected} />
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RiskMonthsCard
+          riskMonths={data.riskMonths}
+          hasForecastIncome={data.hasForecastIncome}
+        />
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Lịch trả nợ hằng tháng</CardTitle>
           <CardDescription>
-            Trả góp và sao kê thẻ tín dụng trong 12 tháng.
+            Trả góp và sao kê thẻ tín dụng: 2 tháng trước và 12 tháng tới.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -85,7 +93,8 @@ export default async function DashboardPage({
           <CardHeader>
             <CardTitle className="text-base">Tiền còn lại</CardTitle>
             <CardDescription>
-              Thu nhập trừ chi phí cố định và các khoản phải trả.
+              Thu nhập trừ chi phí cố định và các khoản phải trả. Cột nhạt,
+              viền nét đứt là tháng dự báo từ thu nhập định kỳ.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -96,7 +105,8 @@ export default async function DashboardPage({
           <CardHeader>
             <CardTitle className="text-base">Tỷ lệ trả nợ</CardTitle>
             <CardDescription>
-              So với các ngưỡng an toàn 20% / 35% / 50%.
+              So với các ngưỡng an toàn 20% / 35% / 50%. Nét đứt là tháng dự
+              báo từ thu nhập định kỳ.
             </CardDescription>
           </CardHeader>
           <CardContent>

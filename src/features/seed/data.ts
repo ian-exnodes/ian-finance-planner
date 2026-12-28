@@ -16,6 +16,13 @@ export interface SeedRows {
     other: number;
     notes: string;
   }[];
+  recurringIncomes: {
+    name: string;
+    amount: number;
+    start_month: string;
+    end_month: string | null;
+    notes: string;
+  }[];
   fixedCosts: {
     name: string;
     category: string;
@@ -89,6 +96,15 @@ export function buildSeedRows(currentMonth: string): SeedRows {
         salary: 28000000,
         bonus: 0,
         other: 1500000,
+        notes: SEED_NOTE,
+      },
+    ],
+    recurringIncomes: [
+      {
+        name: "Lương hằng tháng",
+        amount: 28000000,
+        start_month: prev2,
+        end_month: null,
         notes: SEED_NOTE,
       },
     ],

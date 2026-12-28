@@ -16,6 +16,7 @@ Enable Row Level Security for every user-owned table.
 ## Tables
 
 - `incomes`
+- `recurring_incomes`
 - `fixed_costs`
 - `installments`
 - `credit_cards`
@@ -136,6 +137,28 @@ create table public.wishlist_items (
   updated_at timestamptz not null default now()
 );
 ```
+
+### recurring_incomes
+
+Added by `supabase/migrations/20261228000001_recurring_incomes.sql` (table, index,
+`set_updated_at` trigger and the four owner-only RLS policies in one file).
+
+```sql
+create table public.recurring_incomes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  amount numeric not null default 0 check (amount >= 0),
+  start_month text not null, -- "YYYY-MM"
+  end_month text,            -- "YYYY-MM", null = no end
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+```
+
+A month with no row in `incomes` takes its income from the recurring rows active
+in that month (`start_month <= month <= end_month`) and is flagged as a forecast.
 
 ## Updated At Trigger
 

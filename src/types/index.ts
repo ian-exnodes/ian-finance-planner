@@ -17,6 +17,18 @@ export interface Income {
   updated_at: string;
 }
 
+export interface RecurringIncome {
+  id: string;
+  user_id: string;
+  name: string;
+  amount: number;
+  start_month: string; // "YYYY-MM"
+  end_month: string | null; // "YYYY-MM"; null = no end
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface FixedCost {
   id: string;
   user_id: string;
@@ -95,6 +107,8 @@ export interface WishlistItem {
 export interface MonthlySummary {
   month: string;
   income: number;
+  /** true when income comes from recurring incomes, not an actual row */
+  isProjected: boolean;
   fixedCosts: number;
   installmentPayments: number;
   creditPayments: number;

@@ -182,3 +182,12 @@ For each task:
 - [x] Fix all blocking issues. (none found)
 - [x] Update README.
 - [x] Write final checkpoint.
+
+## Phase 13 — Recurring Income + 12-Month Forecast
+
+- [x] Add `recurring_incomes` table with RLS (migration `20261228000001`, not yet applied to the live project).
+- [x] `getIncomeForMonth` falls back to recurring income and flags `isProjected`.
+- [x] Recurring income CRUD on the income page.
+- [x] Dashboard window extended to 12 months ahead; forecast months drawn dashed.
+- [x] Add "Tháng rủi ro sắp tới" tile (remaining < 0 or debt ratio ≥ 35%).
+- [x] Add Vitest and unit tests for the income/forecast calculations.

@@ -1,4 +1,9 @@
-import type { FixedCost, Income, MonthlySummary } from "@/types";
+import type {
+  FixedCost,
+  Income,
+  MonthlySummary,
+  RecurringIncome,
+} from "@/types";
 import { calculateDebtRatio } from "./debt-ratio";
 import {
   getCreditDueForMonth,
@@ -12,16 +17,50 @@ import {
 type IncomeInput = Pick<Income, "month" | "salary" | "bonus" | "other">;
 type FixedCostInput = Pick<FixedCost, "amount">;
 
-/** Total income recorded for a month */
-export function getIncomeForMonth(
-  incomes: IncomeInput[],
+export type RecurringIncomeInput = Pick<
+  RecurringIncome,
+  "amount" | "start_month" | "end_month"
+>;
+
+export interface MonthIncome {
+  amount: number;
+  /** true when the amount comes from recurring incomes, not an actual row */
+  isProjected: boolean;
+}
+
+/** Sum of recurring incomes active in a month (start/end inclusive) */
+export function getRecurringIncomeForMonth(
+  recurringIncomes: RecurringIncomeInput[],
   month: string
 ): number {
-  return incomes.reduce(
-    (sum, i) =>
-      i.month === month ? sum + i.salary + i.bonus + i.other : sum,
+  return recurringIncomes.reduce(
+    (sum, r) =>
+      r.start_month <= month && (r.end_month === null || month <= r.end_month)
+        ? sum + r.amount
+        : sum,
     0
   );
+}
+
+/**
+ * Income for a month. An actual row always wins (even when it totals 0);
+ * a month without one falls back to recurring incomes and is flagged
+ * isProjected.
+ */
+export function getIncomeForMonth(
+  incomes: IncomeInput[],
+  month: string,
+  recurringIncomes: RecurringIncomeInput[] = []
+): MonthIncome {
+  const actual = incomes.filter((i) => i.month === month);
+  if (actual.length > 0) {
+    return {
+      amount: actual.reduce((sum, i) => sum + i.salary + i.bonus + i.other, 0),
+      isProjected: false,
+    };
+  }
+  const projected = getRecurringIncomeForMonth(recurringIncomes, month);
+  return { amount: projected, isProjected: projected > 0 };
 }
 
 /** Fixed costs recur every month, so the total is month-independent */
@@ -36,11 +75,16 @@ export function getTotalFixedCosts(fixedCosts: FixedCostInput[]): number {
 export function calculateMonthlySummary(input: {
   month: string;
   incomes: IncomeInput[];
+  recurringIncomes?: RecurringIncomeInput[];
   fixedCosts: FixedCostInput[];
   installments: InstallmentInput[];
   creditTransactions: CreditTransactionInput[];
 }): MonthlySummary {
-  const income = getIncomeForMonth(input.incomes, input.month);
+  const { amount: income, isProjected } = getIncomeForMonth(
+    input.incomes,
+    input.month,
+    input.recurringIncomes
+  );
   const fixedCosts = getTotalFixedCosts(input.fixedCosts);
   const installmentPayments = getTotalInstallmentsForMonth(
     input.installments,
@@ -55,6 +99,7 @@ export function calculateMonthlySummary(input: {
   return {
     month: input.month,
     income,
+    isProjected,
     fixedCosts,
     installmentPayments,
     creditPayments,

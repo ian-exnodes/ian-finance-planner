@@ -1,10 +1,12 @@
 import {
   calculateDebtRatio,
   getCreditDueForMonth,
+  getIncomeForMonth,
   getTotalInstallmentsForMonth,
   getWishlistDecision,
   type CreditTransactionInput,
   type InstallmentInput,
+  type RecurringIncomeInput,
 } from "@/lib/calculations";
 import { formatMonthVi } from "@/lib/formatters";
 import type { WishlistDecisionLabel, WishlistItem } from "@/types";
@@ -32,6 +34,7 @@ export function analyzeWishlistItem(
   item: Pick<WishlistItem, "price" | "months" | "expected_purchase_month">,
   data: {
     incomes: IncomeInput[];
+    recurringIncomes?: RecurringIncomeInput[];
     installments: InstallmentInput[];
     creditTransactions: CreditTransactionInput[];
   }
@@ -39,9 +42,10 @@ export function analyzeWishlistItem(
   const month = item.expected_purchase_month;
   const monthlyImpact = Math.round(item.price / Math.max(item.months, 1));
 
-  const income = data.incomes.reduce(
-    (sum, i) => (i.month === month ? sum + i.salary + i.bonus + i.other : sum),
-    0
+  const { amount: income } = getIncomeForMonth(
+    data.incomes,
+    month,
+    data.recurringIncomes
   );
   const existingDebt =
     getTotalInstallmentsForMonth(data.installments, month) +
