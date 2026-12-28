@@ -1,13 +1,16 @@
 import {
   addMonths,
   calculateMonthlySummary,
+  calculateSafeToSpend,
   FORECAST_MONTHS,
   getCreditDueForMonth,
   getInstallmentPaymentForMonth,
   getUpcomingRiskMonths,
   monthRange,
   type RiskMonth,
+  type SafeToSpend,
 } from "@/lib/calculations";
+import { todayDateKey } from "@/lib/calculations/dates";
 import type { InstallmentType, MonthlySummary } from "@/types";
 import { getIncomes } from "@/features/income/repository";
 import { getRecurringIncomes } from "@/features/recurring-income/repository";
@@ -26,12 +29,15 @@ export interface DashboardData {
   riskMonths: RiskMonth[];
   /** false when none of those 12 months has any income to forecast from */
   hasForecastIncome: boolean;
+  /** "Có thể tiêu" for the selected month */
+  safeToSpend: SafeToSpend;
   hasAnyData: boolean;
 }
 
 /** Chart window: 2 months back, 12 months ahead of the selected month. */
 export async function getDashboardData(
-  selectedMonth: string
+  selectedMonth: string,
+  today: string = todayDateKey()
 ): Promise<DashboardData> {
   const [
     incomes,
@@ -97,6 +103,14 @@ export async function getDashboardData(
     hasForecastIncome: summaries.some(
       (s) => s.month > selectedMonth && s.income > 0
     ),
+    safeToSpend: calculateSafeToSpend({
+      month: selectedMonth,
+      today,
+      income: selected.income,
+      fixedCosts: selected.fixedCosts,
+      totalDebt: selected.totalDebt,
+      creditTransactions,
+    }),
     hasAnyData:
       incomes.length > 0 ||
       recurringIncomes.length > 0 ||

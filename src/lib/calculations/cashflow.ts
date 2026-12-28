@@ -14,7 +14,10 @@ import {
   type InstallmentInput,
 } from "./installments";
 
-type IncomeInput = Pick<Income, "month" | "salary" | "bonus" | "other">;
+export type IncomeInput = Pick<
+  Income,
+  "month" | "salary" | "bonus" | "other"
+>;
 type FixedCostInput = Pick<FixedCost, "amount">;
 
 export type RecurringIncomeInput = Pick<

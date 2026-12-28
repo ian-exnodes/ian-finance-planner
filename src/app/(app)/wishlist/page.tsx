@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 
+import { monthOfDate, todayDateKey } from "@/lib/calculations/dates";
 import { getIncomes } from "@/features/income/repository";
 import { getRecurringIncomes } from "@/features/recurring-income/repository";
 import { getInstallments } from "@/features/installments/repository";
@@ -20,6 +21,7 @@ export default async function WishlistPage() {
       getInstallments(),
       getCreditTransactions(),
     ]);
+  const currentMonth = monthOfDate(todayDateKey());
 
   return (
     <div className="space-y-6">
@@ -56,12 +58,11 @@ export default async function WishlistPage() {
             <WishlistItemCard
               key={item.id}
               item={item}
-              analysis={analyzeWishlistItem(item, {
-                incomes,
-                recurringIncomes,
-                installments,
-                creditTransactions,
-              })}
+              analysis={analyzeWishlistItem(
+                item,
+                { incomes, recurringIncomes, installments, creditTransactions },
+                currentMonth
+              )}
             />
           ))}
         </div>

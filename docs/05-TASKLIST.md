@@ -191,3 +191,11 @@ For each task:
 - [x] Dashboard window extended to 12 months ahead; forecast months drawn dashed.
 - [x] Add "Tháng rủi ro sắp tới" tile (remaining < 0 or debt ratio ≥ 35%).
 - [x] Add Vitest and unit tests for the income/forecast calculations.
+
+## Phase 14 — Safe To Spend + Earliest Safe Purchase Month
+
+- [x] `calculateSafeToSpend`: income − fixed costs − debt due − card spending dated in the month, with a per-day amount for the days left.
+- [x] Add "Có thể tiêu" tile to the dashboard (red "Đã vượt" when negative).
+- [x] `findEarliestSafePurchaseMonth`: first month from now through the next 12 rated "Có thể mua".
+- [x] Show "Sớm nhất mua an toàn" on each wishlist card.
+- [x] Unit tests for both calculations and the date-key helpers.

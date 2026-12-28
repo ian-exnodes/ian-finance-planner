@@ -11,6 +11,7 @@ import {
 } from "@/features/dashboard/charts";
 import { MonthSelector } from "@/features/dashboard/month-selector";
 import { RiskMonthsCard } from "@/features/dashboard/risk-months-card";
+import { SafeToSpendCard } from "@/features/dashboard/safe-to-spend-card";
 import { SummaryCards } from "@/features/dashboard/summary-cards";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +74,10 @@ export default async function DashboardPage({
         <RiskMonthsCard
           riskMonths={data.riskMonths}
           hasForecastIncome={data.hasForecastIncome}
+        />
+        <SafeToSpendCard
+          safeToSpend={data.safeToSpend}
+          month={data.selectedMonth}
         />
       </div>
 
