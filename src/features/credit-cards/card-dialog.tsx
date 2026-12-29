@@ -19,6 +19,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -38,6 +39,7 @@ function buildDefaultValues(card?: CreditCard): CreditCardValues {
         statement_day: card.statement_day,
         due_day: card.due_day,
         credit_limit: card.credit_limit,
+        interest_rate: card.interest_rate ?? null,
         notes: card.notes ?? "",
       }
     : {
@@ -46,6 +48,7 @@ function buildDefaultValues(card?: CreditCard): CreditCardValues {
         statement_day: null,
         due_day: null,
         credit_limit: null,
+        interest_rate: null,
         notes: "",
       };
 }
@@ -190,6 +193,31 @@ export function CardDialog({
                       ref={field.ref}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="interest_rate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Lãi suất (%/năm, tùy chọn)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="Để trống nếu 0%"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Lãi khi không trả hết dư nợ; dùng cho trang Kế hoạch trả nợ.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

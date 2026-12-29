@@ -4,6 +4,7 @@ export * from "./ics";
 export * from "./payment-status";
 export * from "./debt-ratio";
 export * from "./installments";
+export * from "./debt-payoff";
 export * from "./credit-cards";
 export * from "./cashflow";
 export * from "./forecast";

@@ -36,6 +36,14 @@ export const installmentSchema = z.object({
       .max(31, "Ngày từ 1 đến 31")
       .nullable()
   ),
+  interest_rate: z.preprocess(
+    (v) => (v === "" || v == null ? null : Number(v)),
+    z
+      .number({ invalid_type_error: "Vui lòng nhập số" })
+      .min(0, "Lãi suất không được âm")
+      .max(100, "Lãi suất tối đa 100%/năm")
+      .nullable()
+  ),
   status: z.enum(["active", "paid", "paused"], {
     invalid_type_error: "Trạng thái không hợp lệ",
   }),

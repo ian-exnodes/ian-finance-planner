@@ -9,6 +9,7 @@ function cardToRow(values: CreditCardValues) {
     statement_day: values.statement_day,
     due_day: values.due_day,
     credit_limit: values.credit_limit,
+    interest_rate: values.interest_rate,
     notes: values.notes?.trim() ? values.notes.trim() : null,
   };
 }

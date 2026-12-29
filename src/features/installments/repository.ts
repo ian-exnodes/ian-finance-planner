@@ -13,6 +13,7 @@ function toRow(values: InstallmentValues) {
     monthly_payment: values.monthly_payment,
     start_month: values.start_month,
     due_day: values.due_day,
+    interest_rate: values.interest_rate,
     status: values.status,
     notes: values.notes?.trim() ? values.notes.trim() : null,
   };

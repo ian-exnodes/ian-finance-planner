@@ -238,6 +238,20 @@ for delete
 using (auth.uid() = user_id);
 ```
 
+## Interest Rate (debt payoff plan)
+
+Migration `20261228000003_interest_rate.sql` adds an optional yearly rate (% per year) used by `/debt-plan`:
+
+```sql
+alter table public.installments
+  add column interest_rate numeric check (interest_rate >= 0);
+
+alter table public.credit_cards
+  add column interest_rate numeric check (interest_rate >= 0);
+```
+
+`null` means "not set" and is treated as 0% by `simulatePayoff` (`src/lib/calculations/debt-payoff.ts`).
+
 ## Recommended Indexes
 
 ```sql

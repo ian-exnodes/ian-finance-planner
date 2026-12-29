@@ -22,6 +22,14 @@ export const creditCardSchema = z.object({
       .positive("Hạn mức phải lớn hơn 0")
       .nullable()
   ),
+  interest_rate: z.preprocess(
+    (v) => (v === "" || v == null ? null : Number(v)),
+    z
+      .number({ invalid_type_error: "Vui lòng nhập số" })
+      .min(0, "Lãi suất không được âm")
+      .max(100, "Lãi suất tối đa 100%/năm")
+      .nullable()
+  ),
   notes: z.string().max(500, "Ghi chú tối đa 500 ký tự").optional(),
 });
 
