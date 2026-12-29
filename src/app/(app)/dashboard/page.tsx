@@ -2,6 +2,21 @@ import Link from "next/link";
 
 import { monthFromDate } from "@/lib/calculations";
 import { getDashboardData } from "@/features/dashboard/loader";
+import {
+  getOverduePayments,
+  getPaymentStatusesForMonth,
+  getUpcomingPaymentStatuses,
+  isDebtPayment,
+  splitPayments,
+} from "@/lib/calculations/payment-status";
+import { addDays, monthOfDate, todayDateKey } from "@/lib/calculations/dates";
+import {
+  OVERDUE_LOOKBACK_DAYS,
+  UPCOMING_DAYS,
+} from "@/features/calendar/labels";
+import { getPaymentSources } from "@/features/calendar/loader";
+import { getPaymentRecords } from "@/features/payments/repository";
+import { UpcomingPaymentsCard } from "@/features/calendar/upcoming-payments-card";
 import { SeedButton } from "@/features/seed/seed-button";
 import {
   BreakdownChart,
@@ -33,7 +48,18 @@ export default async function DashboardPage({
       ? month
       : monthFromDate(new Date());
 
-  const data = await getDashboardData(selectedMonth);
+  const today = todayDateKey();
+  // Paid marks for the selected month and for the overdue → upcoming window
+  const recordMonths = [
+    selectedMonth,
+    monthOfDate(addDays(today, -OVERDUE_LOOKBACK_DAYS)),
+    monthOfDate(addDays(today, UPCOMING_DAYS)),
+  ].sort();
+  const [data, paymentSources, paymentRecords] = await Promise.all([
+    getDashboardData(selectedMonth),
+    getPaymentSources(),
+    getPaymentRecords(recordMonths[0], recordMonths[2]),
+  ]);
 
   if (!data.hasAnyData) {
     return (
@@ -68,7 +94,33 @@ export default async function DashboardPage({
         <MonthSelector months={data.months} value={data.selectedMonth} />
       </div>
 
-      <SummaryCards summary={data.selected} />
+      <UpcomingPaymentsCard
+        payments={getUpcomingPaymentStatuses(
+          today,
+          UPCOMING_DAYS,
+          paymentSources,
+          paymentRecords
+        )}
+        overdue={getOverduePayments(
+          today,
+          OVERDUE_LOOKBACK_DAYS,
+          paymentSources,
+          paymentRecords
+        )}
+        today={today}
+      />
+
+      <SummaryCards
+        summary={data.selected}
+        debtSplit={splitPayments(
+          getPaymentStatusesForMonth(
+            selectedMonth,
+            paymentSources,
+            paymentRecords,
+            today
+          ).filter(isDebtPayment)
+        )}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <RiskMonthsCard

@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 
 import {
+  getInstallmentPaymentForMonth,
   getMonthlyPayment,
   getRemainingBalance,
   getRemainingMonths,
@@ -25,6 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { paidMonthLabel } from "@/features/payments/labels";
+import { PaidCheckbox } from "@/features/payments/paid-checkbox";
 import { DeleteInstallmentButton } from "./delete-installment-button";
 import { InstallmentDialog } from "./installment-dialog";
 import {
@@ -43,10 +46,21 @@ const STATUS_VARIANTS: Record<
 
 export function InstallmentsTable({
   installments,
+  month,
+  paidIds,
 }: {
   installments: Installment[];
+  /** Period the paid checkboxes refer to, "YYYY-MM" */
+  month: string;
+  /** Installments already marked paid for that period */
+  paidIds: string[];
 }) {
   const currentMonth = monthFromDate(new Date());
+  const paid = new Set(paidIds);
+  const paidLabel = paidMonthLabel(month);
+  // Only installments with a payment due in that period can be ticked
+  const hasPeriod = (installment: Installment) =>
+    getInstallmentPaymentForMonth(installment, month) > 0;
 
   return (
     <>
@@ -64,9 +78,21 @@ export function InstallmentsTable({
               supportingText={installment.provider || undefined}
               amount={formatVND(getMonthlyPayment(installment))}
               status={
-                <Badge variant={STATUS_VARIANTS[installment.status]}>
-                  {INSTALLMENT_STATUS_LABELS[installment.status]}
-                </Badge>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge variant={STATUS_VARIANTS[installment.status]}>
+                    {INSTALLMENT_STATUS_LABELS[installment.status]}
+                  </Badge>
+                  {hasPeriod(installment) && (
+                    <PaidCheckbox
+                      sourceType="installment"
+                      sourceId={installment.id}
+                      month={month}
+                      paid={paid.has(installment.id)}
+                      name={installment.item_name}
+                      label={paidLabel}
+                    />
+                  )}
+                </div>
               }
               actions={
                 <>
@@ -117,6 +143,7 @@ export function InstallmentsTable({
               <TableHead className="text-right">Còn lại</TableHead>
               <TableHead className="text-right">Còn nợ</TableHead>
               <TableHead>Trạng thái</TableHead>
+              <TableHead className="text-center">{paidLabel}</TableHead>
               <TableHead className="w-24 text-right">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
@@ -151,6 +178,19 @@ export function InstallmentsTable({
                     <Badge variant={STATUS_VARIANTS[installment.status]}>
                       {INSTALLMENT_STATUS_LABELS[installment.status]}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {hasPeriod(installment) ? (
+                      <PaidCheckbox
+                        sourceType="installment"
+                        sourceId={installment.id}
+                        month={month}
+                        paid={paid.has(installment.id)}
+                        name={installment.item_name}
+                      />
+                    ) : (
+                      "-"
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end">

@@ -88,6 +88,21 @@ export interface CreditTransaction {
   updated_at: string;
 }
 
+export type PaymentRecordSourceType = "fixed_cost" | "installment";
+
+/** One period of a fixed cost or installment that was marked as paid */
+export interface Payment {
+  id: string;
+  user_id: string;
+  source_type: PaymentRecordSourceType;
+  source_id: string;
+  month: string; // "YYYY-MM"
+  amount: number;
+  paid_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface WishlistItem {
   id: string;
   user_id: string;

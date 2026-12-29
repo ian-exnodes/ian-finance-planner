@@ -1,13 +1,22 @@
 import { Plus } from "lucide-react";
 
+import { monthOfDate, todayDateKey } from "@/lib/calculations/dates";
 import { getFixedCosts } from "@/features/fixed-costs/repository";
 import { FixedCostDialog } from "@/features/fixed-costs/fixed-cost-dialog";
 import { FixedCostsTable } from "@/features/fixed-costs/fixed-costs-table";
+import { getPaymentRecords } from "@/features/payments/repository";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default async function FixedCostsPage() {
-  const fixedCosts = await getFixedCosts();
+  const month = monthOfDate(todayDateKey());
+  const [fixedCosts, records] = await Promise.all([
+    getFixedCosts(),
+    getPaymentRecords(month, month),
+  ]);
+  const paidIds = records
+    .filter((record) => record.source_type === "fixed_cost")
+    .map((record) => record.source_id);
 
   return (
     <div className="space-y-6">
@@ -39,7 +48,11 @@ export default async function FixedCostsPage() {
           </CardContent>
         </Card>
       ) : (
-        <FixedCostsTable fixedCosts={fixedCosts} />
+        <FixedCostsTable
+          fixedCosts={fixedCosts}
+          month={month}
+          paidIds={paidIds}
+        />
       )}
     </div>
   );

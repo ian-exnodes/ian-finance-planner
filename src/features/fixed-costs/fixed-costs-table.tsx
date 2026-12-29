@@ -20,10 +20,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { paidMonthLabel } from "@/features/payments/labels";
+import { PaidCheckbox } from "@/features/payments/paid-checkbox";
 import { DeleteFixedCostButton } from "./delete-fixed-cost-button";
 import { FixedCostDialog } from "./fixed-cost-dialog";
 
-export function FixedCostsTable({ fixedCosts }: { fixedCosts: FixedCost[] }) {
+export function FixedCostsTable({
+  fixedCosts,
+  month,
+  paidIds,
+}: {
+  fixedCosts: FixedCost[];
+  /** Period the paid checkboxes refer to, "YYYY-MM" */
+  month: string;
+  /** Fixed costs already marked paid for that period */
+  paidIds: string[];
+}) {
+  const paid = new Set(paidIds);
+  const paidLabel = paidMonthLabel(month);
+
   return (
     <>
       <div className="space-y-3 md:hidden">
@@ -34,6 +49,17 @@ export function FixedCostsTable({ fixedCosts }: { fixedCosts: FixedCost[] }) {
               title={cost.name}
               amount={formatVND(cost.amount)}
               notes={cost.notes || undefined}
+              status={
+                <PaidCheckbox
+                  sourceType="fixed_cost"
+                  sourceId={cost.id}
+                  month={month}
+                  paid={paid.has(cost.id)}
+                  name={cost.name}
+                  label={paidLabel}
+                  className="justify-start"
+                />
+              }
               actions={
                 <>
                   <FixedCostDialog
@@ -79,6 +105,7 @@ export function FixedCostsTable({ fixedCosts }: { fixedCosts: FixedCost[] }) {
               <TableHead>Danh mục</TableHead>
               <TableHead className="text-right">Số tiền</TableHead>
               <TableHead>Ngày đến hạn</TableHead>
+              <TableHead className="text-center">{paidLabel}</TableHead>
               <TableHead>Ghi chú</TableHead>
               <TableHead className="w-24 text-right">Thao tác</TableHead>
             </TableRow>
@@ -93,6 +120,15 @@ export function FixedCostsTable({ fixedCosts }: { fixedCosts: FixedCost[] }) {
                 </TableCell>
                 <TableCell>
                   {cost.due_day ? `Ngày ${cost.due_day}` : "-"}
+                </TableCell>
+                <TableCell className="text-center">
+                  <PaidCheckbox
+                    sourceType="fixed_cost"
+                    sourceId={cost.id}
+                    month={month}
+                    paid={paid.has(cost.id)}
+                    name={cost.name}
+                  />
                 </TableCell>
                 <TableCell className="max-w-40 truncate text-muted-foreground">
                   {cost.notes}
@@ -123,7 +159,7 @@ export function FixedCostsTable({ fixedCosts }: { fixedCosts: FixedCost[] }) {
               <TableCell className="text-right font-semibold">
                 {formatVND(getTotalFixedCosts(fixedCosts))}
               </TableCell>
-              <TableCell colSpan={3} />
+              <TableCell colSpan={4} />
             </TableRow>
           </TableFooter>
         </Table>

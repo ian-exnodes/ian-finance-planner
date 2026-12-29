@@ -1,13 +1,22 @@
 import { Plus } from "lucide-react";
 
+import { monthOfDate, todayDateKey } from "@/lib/calculations/dates";
 import { getInstallments } from "@/features/installments/repository";
 import { InstallmentDialog } from "@/features/installments/installment-dialog";
 import { InstallmentsTable } from "@/features/installments/installments-table";
+import { getPaymentRecords } from "@/features/payments/repository";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default async function InstallmentsPage() {
-  const installments = await getInstallments();
+  const month = monthOfDate(todayDateKey());
+  const [installments, records] = await Promise.all([
+    getInstallments(),
+    getPaymentRecords(month, month),
+  ]);
+  const paidIds = records
+    .filter((record) => record.source_type === "installment")
+    .map((record) => record.source_id);
 
   return (
     <div className="space-y-6">
@@ -39,7 +48,11 @@ export default async function InstallmentsPage() {
           </CardContent>
         </Card>
       ) : (
-        <InstallmentsTable installments={installments} />
+        <InstallmentsTable
+          installments={installments}
+          month={month}
+          paidIds={paidIds}
+        />
       )}
     </div>
   );

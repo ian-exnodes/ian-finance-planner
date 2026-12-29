@@ -21,6 +21,7 @@ Enable Row Level Security for every user-owned table.
 - `installments`
 - `credit_cards`
 - `credit_transactions`
+- `payments`
 - `wishlist_items`
 
 ## Migration SQL
@@ -175,6 +176,38 @@ $$;
 ```
 
 Add a `before update` trigger for all user-owned tables.
+
+## Paid Periods (`payments`)
+
+Added by `supabase/migrations/20261228000002_payments.sql` (table, index,
+`set_updated_at` trigger, the four owner-only RLS policies and the cleanup
+triggers in one file).
+
+```sql
+create table public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  source_type text not null check (source_type in ('fixed_cost', 'installment')),
+  source_id uuid not null,   -- fixed_costs.id or installments.id
+  month text not null,       -- "YYYY-MM", the period that was paid
+  amount numeric not null check (amount >= 0),
+  paid_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint payments_user_source_month_key
+    unique (user_id, source_type, source_id, month)
+);
+```
+
+- One row = one period of a fixed cost or installment marked as paid; no row
+  means the period is unpaid. Unticking deletes the row.
+- `amount` is what the period cost when it was ticked, so later edits to the
+  source do not rewrite history.
+- Credit card statements are not stored here. A statement is paid when all its
+  `credit_transactions` have `paid = true`; ticking it updates those rows.
+- `source_id` has no foreign key (the target table depends on `source_type`).
+  `after delete` triggers on `fixed_costs` and `installments` remove the paid
+  marks of a deleted source.
 
 ## RLS Policy Pattern
 
