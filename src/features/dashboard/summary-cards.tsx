@@ -57,7 +57,17 @@ export function SummaryCards({ summary }: { summary: MonthlySummary }) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      <Tile title="Thu nhập tháng này" value={formatVND(summary.income)} />
+      <Tile
+        title="Thu nhập tháng này"
+        value={formatVND(summary.income)}
+        detail={
+          summary.isProjected ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Dự báo từ thu nhập định kỳ
+            </p>
+          ) : undefined
+        }
+      />
       <Tile title="Chi phí cố định" value={formatVND(summary.fixedCosts)} />
       <Tile title="Cần trả tháng này" value={formatVND(summary.totalDebt)} />
       <Tile

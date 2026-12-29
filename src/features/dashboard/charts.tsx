@@ -166,19 +166,27 @@ export function RemainingCashChart({ data }: { data: MonthlySummary[] }) {
               active={active}
               label={label as string}
               rows={(payload ?? []).map((p) => ({
-                name: "Tiền còn lại",
+                name: (p.payload as MonthlySummary).isProjected
+                  ? "Tiền còn lại (dự báo)"
+                  : "Tiền còn lại",
                 value: p.value as number,
               }))}
             />
           )}
         />
         <Bar dataKey="remaining" radius={[4, 4, 0, 0]}>
-          {data.map((entry) => (
-            <Cell
-              key={entry.month}
-              fill={entry.remaining < 0 ? NEGATIVE : SERIES_1}
-            />
-          ))}
+          {data.map((entry) => {
+            const color = entry.remaining < 0 ? NEGATIVE : SERIES_1;
+            return (
+              <Cell
+                key={entry.month}
+                fill={color}
+                fillOpacity={entry.isProjected ? 0.35 : 1}
+                stroke={entry.isProjected ? color : undefined}
+                strokeDasharray={entry.isProjected ? "4 3" : undefined}
+              />
+            );
+          })}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
@@ -186,10 +194,20 @@ export function RemainingCashChart({ data }: { data: MonthlySummary[] }) {
 }
 
 export function DebtRatioChart({ data }: { data: MonthlySummary[] }) {
-  const chartData = data.map((s) => ({
-    month: s.month,
-    ratio: s.debtRatio === null ? null : Math.round(s.debtRatio * 100),
-  }));
+  // Two series so forecast months can be dashed. The dashed series also
+  // carries the actual point next to a forecast one, so the lines join up.
+  const chartData = data.map((s, i) => {
+    const ratio = s.debtRatio === null ? null : Math.round(s.debtRatio * 100);
+    const bordersForecast =
+      !s.isProjected &&
+      (data[i - 1]?.isProjected === true || data[i + 1]?.isProjected === true);
+    return {
+      month: s.month,
+      isProjected: s.isProjected,
+      actual: s.isProjected ? null : ratio,
+      projected: s.isProjected || bordersForecast ? ratio : null,
+    };
+  });
 
   return (
     <ResponsiveContainer width="100%" height={260}>
@@ -217,23 +235,48 @@ export function DebtRatioChart({ data }: { data: MonthlySummary[] }) {
           />
         ))}
         <Tooltip
-          content={({ active, label, payload }) => (
-            <ChartTooltip
-              active={active}
-              label={label as string}
-              rows={(payload ?? []).map((p) => ({
-                name: "Tỷ lệ trả nợ",
-                value: p.value as number | null,
-                isPercent: true,
-              }))}
-            />
-          )}
+          content={({ active, label, payload }) => {
+            const point = payload?.[0]?.payload as
+              | (typeof chartData)[number]
+              | undefined;
+            return (
+              <ChartTooltip
+                active={active}
+                label={label as string}
+                rows={
+                  point
+                    ? [
+                        {
+                          name: point.isProjected
+                            ? "Tỷ lệ trả nợ (dự báo)"
+                            : "Tỷ lệ trả nợ",
+                          value: point.isProjected
+                            ? point.projected
+                            : point.actual,
+                          isPercent: true,
+                        },
+                      ]
+                    : []
+                }
+              />
+            );
+          }}
         />
         <Line
           type="monotone"
-          dataKey="ratio"
+          dataKey="actual"
           stroke={SERIES_1}
           strokeWidth={2}
+          dot={false}
+          activeDot={{ r: 4, stroke: SURFACE, strokeWidth: 2 }}
+          connectNulls={false}
+        />
+        <Line
+          type="monotone"
+          dataKey="projected"
+          stroke={SERIES_1}
+          strokeWidth={2}
+          strokeDasharray="6 4"
           dot={false}
           activeDot={{ r: 4, stroke: SURFACE, strokeWidth: 2 }}
           connectNulls={false}

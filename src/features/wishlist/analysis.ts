@@ -1,15 +1,10 @@
 import {
-  calculateDebtRatio,
-  getCreditDueForMonth,
-  getTotalInstallmentsForMonth,
-  getWishlistDecision,
-  type CreditTransactionInput,
-  type InstallmentInput,
+  findEarliestSafePurchaseMonth,
+  projectWishlistPurchase,
+  type WishlistFinanceData,
 } from "@/lib/calculations";
 import { formatMonthVi } from "@/lib/formatters";
 import type { WishlistDecisionLabel, WishlistItem } from "@/types";
-
-type IncomeInput = { month: string; salary: number; bonus: number; other: number };
 
 export interface WishlistAnalysis {
   monthlyImpact: number;
@@ -17,6 +12,11 @@ export interface WishlistAnalysis {
   projectedRatio: number | null;
   decision: WishlistDecisionLabel;
   explanation: string;
+  /**
+   * First month from the current one through the next 12 rated "Có thể mua";
+   * null when there is none.
+   */
+  earliestSafeMonth: string | null;
 }
 
 function percent(ratio: number): string {
@@ -30,26 +30,17 @@ function percent(ratio: number): string {
  */
 export function analyzeWishlistItem(
   item: Pick<WishlistItem, "price" | "months" | "expected_purchase_month">,
-  data: {
-    incomes: IncomeInput[];
-    installments: InstallmentInput[];
-    creditTransactions: CreditTransactionInput[];
-  }
+  data: WishlistFinanceData,
+  currentMonth: string
 ): WishlistAnalysis {
   const month = item.expected_purchase_month;
-  const monthlyImpact = Math.round(item.price / Math.max(item.months, 1));
-
-  const income = data.incomes.reduce(
-    (sum, i) => (i.month === month ? sum + i.salary + i.bonus + i.other : sum),
-    0
+  const { monthlyImpact, currentRatio, projectedRatio, decision } =
+    projectWishlistPurchase(item, month, data);
+  const earliestSafeMonth = findEarliestSafePurchaseMonth(
+    item,
+    data,
+    currentMonth
   );
-  const existingDebt =
-    getTotalInstallmentsForMonth(data.installments, month) +
-    getCreditDueForMonth(data.creditTransactions, month);
-
-  const currentRatio = calculateDebtRatio(existingDebt, income);
-  const projectedRatio = calculateDebtRatio(existingDebt + monthlyImpact, income);
-  const decision = getWishlistDecision(projectedRatio);
 
   const monthLabel = formatMonthVi(month);
   let explanation: string;
@@ -65,5 +56,12 @@ export function analyzeWishlistItem(
     explanation = `Tỷ lệ trả nợ ${monthLabel} dự kiến ${percent(projectedRatio)} — vượt mức an toàn. Nên chờ thời điểm phù hợp hơn.`;
   }
 
-  return { monthlyImpact, currentRatio, projectedRatio, decision, explanation };
+  return {
+    monthlyImpact,
+    currentRatio,
+    projectedRatio,
+    decision,
+    explanation,
+    earliestSafeMonth,
+  };
 }

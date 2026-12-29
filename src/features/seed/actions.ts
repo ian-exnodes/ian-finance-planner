@@ -10,6 +10,7 @@ type ActionResult = { error: string } | void;
 
 const SEEDABLE_TABLES = [
   "incomes",
+  "recurring_incomes",
   "fixed_costs",
   "installments",
   "credit_cards",
@@ -45,6 +46,9 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
 
   const inserts = [
     supabase.from("incomes").insert(withUser(rows.incomes)),
+    supabase
+      .from("recurring_incomes")
+      .insert(withUser(rows.recurringIncomes)),
     supabase.from("fixed_costs").insert(withUser(rows.fixedCosts)),
     supabase.from("installments").insert(withUser(rows.installments)),
     supabase

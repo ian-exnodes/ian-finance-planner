@@ -9,11 +9,14 @@ export function calculateDebtRatio(
   return totalDebtPayment / income;
 }
 
+/** From this ratio up a month counts as risky ("Rủi ro" or worse) */
+export const DEBT_RATIO_RISK_THRESHOLD = 0.35;
+
 /** Risk thresholds from the PRD: <20% / 20–35% / 35–50% / >50% */
 export function getDebtRiskLabel(ratio: number | null): DebtRiskLabel | null {
   if (ratio === null) return null;
   if (ratio < 0.2) return "An toàn";
-  if (ratio < 0.35) return "Cần theo dõi";
+  if (ratio < DEBT_RATIO_RISK_THRESHOLD) return "Cần theo dõi";
   if (ratio <= 0.5) return "Rủi ro";
   return "Nguy hiểm";
 }

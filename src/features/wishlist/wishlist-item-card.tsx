@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { CalendarCheck, Pencil } from "lucide-react";
 
 import { formatMonthVi, formatVND } from "@/lib/formatters";
 import type { WishlistDecisionLabel, WishlistItem } from "@/types";
@@ -104,6 +104,19 @@ export function WishlistItemCard({
           </Badge>
           <p className="text-sm text-muted-foreground">
             {analysis.explanation}
+          </p>
+          <p className="flex items-start gap-1.5 text-sm">
+            <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <span>
+              <span className="text-muted-foreground">
+                Sớm nhất mua an toàn:{" "}
+              </span>
+              <span className="font-medium">
+                {analysis.earliestSafeMonth
+                  ? formatMonthVi(analysis.earliestSafeMonth)
+                  : "chưa có trong 12 tháng tới"}
+              </span>
+            </span>
           </p>
         </div>
       </CardContent>
